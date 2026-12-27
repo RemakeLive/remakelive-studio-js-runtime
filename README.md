@@ -11,6 +11,12 @@ cargo build --locked -p tiktools-js-ffi
 JS_TEST_LIBRARY="$PWD/target/debug/libtiktools_js.so" cargo test --workspace --locked
 ```
 
+On Linux the FFI suite also compiles a small Node-API addon in a temporary directory. It checks that two native aliases with distinct non-UTF-8 filenames expose distinct module URLs through ESM and CommonJS. To check a downloaded release candidate, verify its origin and digest first, then run the following with the matching client revision.
+
+```sh
+JS_TEST_LIBRARY=/absolute/path/to/libtiktools_js.so cargo test --locked --release -p tiktools-js-client --test ffi
+```
+
 The ABI exports a version function and a synchronous dispatch entry point. JSON frames have a 40 MiB transport ceiling. Both sides own their allocations, borrow input only for a call and copy the result through a synchronous sink. Host notifications use an opaque generation ID and a process-lifetime callback. Wake notifications can originate on native worker threads. The owner thread processes calls, pumps and teardown. A future IPC backend implements JsRuntime with the same messages.
 
 ## Consuming a prebuilt release
