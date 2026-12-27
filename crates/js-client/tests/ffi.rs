@@ -2,11 +2,15 @@ use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use tiktools_js_client::{FfiBackend, JsClient, Notification, Plugin, Request};
 
-#[test]
-fn real_library_roundtrip() {
+fn test_library() -> Arc<FfiBackend> {
     let path = std::env::var_os("JS_TEST_LIBRARY").expect("build js-ffi and set JS_TEST_LIBRARY");
     // SAFETY: the test driver supplies its own freshly built library.
-    let ffi = Arc::new(unsafe { FfiBackend::load(std::path::Path::new(&path)) }.unwrap());
+    Arc::new(unsafe { FfiBackend::load(std::path::Path::new(&path)) }.unwrap())
+}
+
+#[test]
+fn real_library_roundtrip() {
+    let ffi = test_library();
     let events = Arc::new(Mutex::new(vec![]));
     let seen = events.clone();
     let mut client = JsClient::with_backend(
@@ -104,4 +108,67 @@ import {value} from "./dep.js";
         *events.lock().unwrap(),
         vec![json!("ok"), json!({"type":"test"}), json!({"type":"test"})]
     );
+}
+
+// These two files would collide if either the protocol or the engine used
+// lossy UTF-8 for an allowlisted path. APFS cannot create this fixture.
+#[cfg(target_os = "linux")]
+#[test]
+fn native_aliases_preserve_distinct_path_bytes_through_the_module_url() {
+    use std::{ffi::OsStr, fs, os::unix::ffi::OsStrExt, process::Command};
+
+    let root = tempfile::tempdir().unwrap();
+    let directory = root.path().join(OsStr::from_bytes(b"plugin-\xff"));
+    fs::create_dir(&directory).unwrap();
+    let first = directory.join(OsStr::from_bytes(b"addon %\xfe.node"));
+    let second = directory.join(OsStr::from_bytes(b"addon %\xfd.node"));
+    let addon = root.path().join("fixture.node");
+    let status = Command::new("cc")
+        .args([
+            "-std=c11",
+            "-shared",
+            "-fPIC",
+            "tests/fixtures/module_url.c",
+            "-o",
+        ])
+        .arg(&addon)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    fs::rename(addon, &first).unwrap();
+    fs::copy(&first, &second).unwrap();
+    fs::write(
+        directory.join("index.js"),
+        r#"import first from "first";
+           import { createRequire } from "module";
+           const require = createRequire(import.meta.url);
+           export default {call() { return [first, require("second")]; }};"#,
+    )
+    .unwrap();
+    let mut client = JsClient::with_backend(test_library(), Arc::new(|_| Ok(Value::Null)));
+    client
+        .request(Request::Create(Plugin {
+            name: "paths".into(),
+            version: "1.0.0".into(),
+            directory,
+            entry: "index.js".into(),
+            aliases: [("first".into(), first), ("second".into(), second)].into(),
+            events: false,
+        }))
+        .unwrap();
+    let result = client
+        .request(Request::Call {
+            request: json!({}),
+            context: json!({}),
+        })
+        .unwrap();
+    client.request(Request::Destroy).unwrap();
+    let urls: [String; 2] = serde_json::from_value(result).unwrap();
+    for (url, suffix) in urls.iter().zip(["%FE.node", "%FD.node"]) {
+        assert!(url.starts_with("file:///"), "{url}");
+        assert!(
+            url.ends_with(&format!("/plugin-%FF/addon%20%25{suffix}")),
+            "{url}"
+        );
+    }
 }
