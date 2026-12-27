@@ -66,3 +66,11 @@ fn repairs_a_truncated_dll_before_loading() {
         include_bytes!(concat!(env!("OUT_DIR"), "/runtime.bin")).as_slice()
     );
 }
+
+mod support;
+
+#[test]
+fn pinned_image_drains_microtasks_between_timers_even_after_a_throw() {
+    let mut client = JsClient::new(Arc::new(|_| Ok(Value::Null))).unwrap();
+    support::check_timer_order(&mut client);
+}

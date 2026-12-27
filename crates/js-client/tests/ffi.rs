@@ -172,3 +172,11 @@ fn native_aliases_preserve_distinct_path_bytes_through_the_module_url() {
         );
     }
 }
+
+mod support;
+
+#[test]
+fn candidate_drains_microtasks_between_timers_even_after_a_throw() {
+    let mut client = JsClient::with_backend(test_library(), Arc::new(|_| Ok(Value::Null)));
+    support::check_timer_order(&mut client);
+}

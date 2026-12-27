@@ -79,3 +79,30 @@ fn step_job(ctx: &rquickjs::Ctx<'_>) -> bool {
         result != 0
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::step_job;
+    use rquickjs::{Context, Function, Runtime};
+
+    #[test]
+    fn a_throwing_job_counts_as_one_step_and_leaves_the_next_job_runnable() {
+        let runtime = Runtime::new().unwrap();
+        let context = Context::full(&runtime).unwrap();
+        context.with(|ctx| {
+            ctx.eval::<(), _>("globalThis.ran = false").unwrap();
+            let failed: Function = ctx.eval("() => { throw Error('failed job') }").unwrap();
+            let next: Function = ctx.eval("() => { globalThis.ran = true }").unwrap();
+            failed.defer(()).unwrap();
+            next.defer(()).unwrap();
+
+            assert!(step_job(&ctx));
+            assert!(!ctx.has_exception());
+            assert!(!ctx.globals().get::<_, bool>("ran").unwrap());
+
+            assert!(step_job(&ctx));
+            assert!(ctx.globals().get::<_, bool>("ran").unwrap());
+            assert!(!step_job(&ctx));
+        });
+    }
+}
