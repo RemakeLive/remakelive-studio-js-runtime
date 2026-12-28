@@ -25,9 +25,19 @@ Enable the client feature `embedded`. The signed `crates/js-client/runtimes.lock
 
 Use `JsClient::new(host)` for the signed image. Each plugin keeps its client on one thread through Create, Call, Pump and Destroy. Cancellation of a delegated script uses the synchronous Cancelled notification. The client drops late notifications after the owning instance exits. No JS value, Rust allocation or host pointer is stored by a plugin. Rust callers can inject another transport globally using `JsClient::install_backend` before startup or per instance using `JsClient::with_backend`.
 
+## CI and manual Apple builds
+
+**Runtime** checks Linux x64, Linux ARM64 and Windows x64 on pull requests and code pushes to main. A manual run of this workflow checks the same targets.
+
+**[Runtime on macOS 26](https://github.com/RemakeLive/remakelive-studio-js-runtime/actions/workflows/macos.yml)** runs only when you select **Run workflow** in Actions. Select the branch or tag to test. Apple Silicon and Intel run independently. The main workflow can finish while Apple runners are queued. From the repository checkout you can also start a run with the GitHub CLI.
+
+```sh
+gh workflow run macos.yml --ref main
+```
+
 ## Release procedure
 
-1. Build from one reviewed commit using the Runtime workflow and the separate Android ARM64 workflow. Check the architecture, engine tests, ABI roundtrip and native addon integration for each supported desktop target. Android cross-compilation additionally requires a Termux device test before claiming runtime compatibility.
+1. Build from one reviewed commit using Runtime and the manual workflows for macOS 26 and Android ARM64. For a full release, verify that all three runs have the same head SHA and collect the six target directories before signing. Check the architecture, engine tests, ABI roundtrip and native addon integration for each supported desktop target. Android cross-compilation additionally requires a Termux device test before claiming runtime compatibility.
 2. Download the successful artifacts into a new directory with one folder per Rust target. Keep signing credentials outside the checkout. From a fresh output directory run `node /path/to/scripts/sign.mjs /private/key.pem /path/to/artifacts vX.Y.Z` with the maintainer Ed25519 key. Check runtime.pub against the existing trust anchor. Rotate it only after an independent review.
 3. Publish the target-prefixed libraries, lock and signature in GitHub Releases against the exact build revision. Copy the reviewed lock and signature into the client. Verify the consumer with `cargo test --locked -p tiktools-js-client --features embedded --test embedded` from an empty cache and offline. Pin the same client commit in both downstream repositories.
 
