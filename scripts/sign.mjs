@@ -20,9 +20,9 @@ const entries=readdirSync(dir).sort().map(target=>{
 });
 const lock=Buffer.from([tag,...entries,''].join('\n'));
 const sig=sign(null,hash('blake2b512',lock),privateKey);
-const comment='TikTools JS runtime '+tag+' ABI 1';
+const comment='RemakeLive Studio JS runtime '+tag+' ABI 1';
 const globalSig=sign(null,Buffer.concat([sig,Buffer.from(comment)]),privateKey);
 const encode=(header,data)=>Buffer.concat([Buffer.from(header),id,data]).toString('base64');
 writeFileSync('runtimes.lock',lock);
-writeFileSync('runtimes.lock.minisig',['untrusted comment: signature from TikTools JS runtime',encode('ED',sig),'trusted comment: '+comment,globalSig.toString('base64'),''].join('\n'));
+writeFileSync('runtimes.lock.minisig',['untrusted comment: signature from RemakeLive Studio JS runtime',encode('ED',sig),'trusted comment: '+comment,globalSig.toString('base64'),''].join('\n'));
 writeFileSync('runtime.pub',encode('Ed',pub)+'\n');

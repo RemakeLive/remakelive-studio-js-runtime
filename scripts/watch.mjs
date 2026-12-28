@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const id = process.argv[2];
 if (!/^\d+$/.test(id ?? '')) throw new Error('Usage: node scripts/watch.mjs RUN_ID');
-const repo = 'RemakeLive/tiktools-js-runtime';
+const repo = 'RemakeLive/remakelive-studio-js-runtime';
 const budget = 15 * 60_000;
 let deadline = Date.now() + budget;
 let failures = 0;
