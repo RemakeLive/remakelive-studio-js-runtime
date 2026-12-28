@@ -1,6 +1,6 @@
-# TikTools JS Runtime
+# RemakeLive Studio JS Runtime
 
-QuickJS for JavaScript plugins and bounded automation scripts. Extracted from TikTools-app (d24aaff37) and tiktools-plugin-runtime (7347b0e). Rust consumers use the client and the serializable v1 protocol. The engine and the Node-API shim build only in this repository.
+QuickJS for JavaScript plugins and bounded automation scripts. Extracted from RemakeLive Studio (d24aaff37) and remakelive-studio-plugin-runtime (7347b0e). Rust consumers use the client and the serializable v1 protocol. The engine and the Node-API shim build only in this repository.
 
 The host owns admission, event validation, public event projection, cancellation and all effect grants. Plugins keep one VM on their worker thread. Scripts start with a fresh VM. The FFI transport shares the address space with the caller and offers no process isolation.
 

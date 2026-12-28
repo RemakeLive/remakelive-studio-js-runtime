@@ -46,7 +46,7 @@ fn main() {
             <[&str; 3]>::try_from(line.split_ascii_whitespace().collect::<Vec<_>>()).ok()
         })
         .find(|row| row[0] == target)
-        .unwrap_or_else(|| panic!("No signed TikTools JS binary for {target}"));
+        .unwrap_or_else(|| panic!("No signed RemakeLive Studio JS binary for {target}"));
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let cache = env::var_os("TIKTOOLS_JS_CACHE_DIR")
         .map(PathBuf::from)
@@ -61,7 +61,7 @@ fn main() {
             path.display()
         );
         let url = format!(
-            "https://github.com/RemakeLive/tiktools-js-runtime/releases/download/{tag}/{asset}"
+            "https://github.com/RemakeLive/remakelive-studio-js-runtime/releases/download/{tag}/{asset}"
         );
         let tmp = out.join("download");
         let status = Command::new("curl")
