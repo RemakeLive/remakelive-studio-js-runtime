@@ -1,0 +1,25 @@
+name: Runtime on macOS 26
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  RUSTUP_TOOLCHAIN: 1.100.1
+jobs:
+  library:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-26, target: aarch64-apple-darwin}
+          - {os: macos-26-intel, target: x86_64-apple-darwin}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/test-runtime
+        with:
+          target: ${{ matrix.target }}
+          file: libtiktools_js.dylib
