@@ -22,9 +22,10 @@ runs:
         EXPECTED_HOST: ${{ inputs.target }}
       run: |
         rustc -vV | grep -Fx "host: $EXPECTED_HOST"
-    - shell: bash
+    # Git Bash puts its own link.exe ahead of MSVC. Use the native shell for Cargo.
+    - shell: ${{ runner.os == 'Windows' && 'pwsh' || 'bash' }}
       run: cargo build --locked --release -p tiktools-js-ffi
-    - shell: bash
+    - shell: ${{ runner.os == 'Windows' && 'pwsh' || 'bash' }}
       run: cargo test --locked --release --workspace
       env:
         JS_TEST_LIBRARY: ${{ github.workspace }}/target/release/${{ inputs.file }}
@@ -35,7 +36,7 @@ runs:
         if-no-files-found: error
     - name: Check the signed consumer from a cold cache
       if: hashFiles('crates/js-client/runtimes.lock') != ''
-      shell: bash
+      shell: ${{ runner.os == 'Windows' && 'pwsh' || 'bash' }}
       run: cargo test --locked --release -p tiktools-js-client --features embedded --test embedded --test transport
       env:
         TIKTOOLS_JS_CACHE_DIR: ${{ runner.temp }}/js-cache
